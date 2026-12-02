@@ -20,13 +20,27 @@ _(replace: a diagram (an image in docs/ or a text diagram) of reader files → b
 
 ## Data model
 
-_(replace: your table(s) and keys. For each access pattern: the partition key value, the sort key value, the operation (Query or GetItem) and one example item. Example layout:)_
-
 | Pattern | Table | Partition key | Sort key | Operation |
 |---|---|---|---|---|
 | P1 building + day | access | `BLDG#<building_code>#<YYY-MM-DD>`| `<access_time>#<event_id>` | Query, oldest first |
 | P2 user, newest first | access | `USER#<user_identity>` | `<access_time>#<event_id>` | Query, `ScanIndexForward=False`, `Limit = N` |
 | P3 one event | access | `EVENT#<event_id>`| `EVENT` | GetItem |
+
+**Example items**
+For an event with ID B02-29-20261202193539-38c5, building B02, user asg3n, and access time 2026-12-02T19:35:39Z:
+
+P1: 
+- "PK": "BLDG#B02#2026-12-02"
+- "SK": "2026-12-02T19:35:39Z#B02-29-20261202193539-38c5"
+
+P2:
+- "PK": "USER#asg3n"
+- "SK": "2026-12-02T19:35:39Z#B02-29-20261202193539-38c5"
+
+P3: 
+- "PK": "EVENT#B02-29-20261202193539-38c5"
+- "SK": "EVENT"
+
 
 ## Design decisions
 
