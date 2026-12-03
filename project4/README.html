@@ -101,7 +101,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="data-model" class="level2">
 <h2 class="anchored" data-anchor-id="data-model">Data model</h2>
-<p><em>(replace: your table(s) and keys. For each access pattern: the partition key value, the sort key value, the operation (Query or GetItem) and one example item. Example layout:)</em></p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 20%">
@@ -143,10 +142,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
+<p><strong>Example items</strong> For an event with ID B02-29-20261202193539-38c5, building B02, user asg3n, and access time 2026-12-02T19:35:39Z:</p>
+<p>P1: - “PK”: “BLDG#B02#2026-12-02” - “SK”: “2026-12-02T19:35:39Z#B02-29-20261202193539-38c5”</p>
+<p>P2: - “PK”: “USER#asg3n” - “SK”: “2026-12-02T19:35:39Z#B02-29-20261202193539-38c5”</p>
+<p>P3: - “PK”: “EVENT#B02-29-20261202193539-38c5” - “SK”: “EVENT”</p>
 </section>
 <section id="design-decisions" class="level2">
 <h2 class="anchored" data-anchor-id="design-decisions">Design decisions</h2>
-<p>Answer each in 2-4 sentences, in your own words, with your own numbers.</p>
+<p>(replace) Answer each in 2-4 sentences, in your own words, with your own numbers.</p>
 <ol type="1">
 <li><strong>Keys.</strong> <em>(replace: why these keys answer P1, P2 and P3 without a Scan. What does a write cost (how many items per event), and why is that worth it? Why was the starting key (event_key + access_time) not enough?)</em></li>
 <li><strong>Hot partitions.</strong> <em>(replace: which partition gets the most writes at 08:30 on a Monday? What would you change if the university had 100 times more readers?)</em></li>
@@ -178,30 +181,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td>C1 Same file twice</td>
-<td>TODO</td>
-<td>TODO</td>
-<td>TODO</td>
-<td>TODO</td>
+<td>First upload adds events; second leaves counts unchanged.</td>
+<td><code>doors.py normal --files 1</code>, then <code>again uploads/A01-34/20261203T131207-085f.json</code></td>
+<td>A01 on 2026-12-03: 8 → 8; <code>/files</code> rows: 6 → 6; Lambda: 2 REPORTs</td>
+<td>Re-uploading triggered Lambda again, but deterministic DynamoDB keys caused existing events and the file log row to be overwritten rather than duplicated.</td>
 </tr>
 <tr class="even">
-<td>C4 Broken config, DLQ, redrive</td>
-<td>TODO</td>
-<td>TODO</td>
-<td>TODO</td>
-<td>TODO</td>
-</tr>
-<tr class="odd">
-<td>TODO (C2, C3, C5 or C6)</td>
-<td>TODO</td>
-<td>TODO</td>
-<td>TODO</td>
-<td>TODO</td>
+<td>C4 Broken config + DLQ</td>
+<td>Incorrect table name causes failures and retries; DLQ preserves files for recovery.</td>
+<td>Changed <code>access</code> → <code>acess</code>, uploaded 2 files, checked DLQ, restored config, and ran <code>redrive.py --go</code>.</td>
+<td><code>/files</code>: 8 rows recorded; Lambda: <code>ResourceNotFoundException</code>, 3 attempts, ~10s retry warning.</td>
+<td>Lambda could not write to the nonexistent table, triggering retries and eventual DLQ handling. Correcting the configuration allows failed files to be redriven and processed successfully.</td>
 </tr>
 </tbody>
 </table>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="docs/TODO.png" class="img-fluid figure-img"></p>
+<p><img src="docs/C4.png" class="img-fluid figure-img"></p>
 <figcaption>Lambda terminal during card C4</figcaption>
 </figure>
 </div>

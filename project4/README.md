@@ -30,20 +30,23 @@ _(replace: a diagram (an image in docs/ or a text diagram) of reader files → b
 For an event with ID B02-29-20261202193539-38c5, building B02, user asg3n, and access time 2026-12-02T19:35:39Z:
 
 P1: 
+
 - "PK": "BLDG#B02#2026-12-02"
 - "SK": "2026-12-02T19:35:39Z#B02-29-20261202193539-38c5"
 
 P2:
+
 - "PK": "USER#asg3n"
 - "SK": "2026-12-02T19:35:39Z#B02-29-20261202193539-38c5"
 
 P3: 
+
 - "PK": "EVENT#B02-29-20261202193539-38c5"
 - "SK": "EVENT"
 
 
 ## Design decisions
-
+(replace)
 Answer each in 2-4 sentences, in your own words, with your own numbers.
 
 1. **Keys.** _(replace: why these keys answer P1, P2 and P3 without a Scan. What does a write cost (how many items per event), and why is that worth it? Why was the starting key (event_key + access_time) not enough?)_
@@ -57,11 +60,11 @@ Answer each in 2-4 sentences, in your own words, with your own numbers.
 
 | Card | Prediction | What I did | Numbers before → after | Explanation |
 |---|---|---|---|---|
-| C1 Same file twice | TODO | TODO | TODO | TODO |
-| C4 Broken config, DLQ, redrive | TODO | TODO | TODO | TODO |
-| TODO (C2, C3, C5 or C6) | TODO | TODO | TODO | TODO |
+| C1 Same file twice | First upload adds events; second leaves counts unchanged. | `doors.py normal --files 1`, then `again uploads/A01-34/20261203T131207-085f.json` | A01 on 2026-12-03: 8 → 8; `/files` rows: 6 → 6; Lambda: 2 REPORTs | Re-uploading triggered Lambda again, but deterministic DynamoDB keys caused existing events and the file log row to be overwritten rather than duplicated. |
+| C4 Broken config + DLQ | Incorrect table name causes failures and retries; DLQ preserves files for recovery. | Changed `access` → `acess`, uploaded 2 files, checked DLQ, restored config, and ran `redrive.py --go`. | `/files`: 8 rows recorded; Lambda: `ResourceNotFoundException`, 3 attempts, ~10s retry warning. | Lambda could not write to the nonexistent table, triggering retries and eventual DLQ handling. Correcting the configuration allows failed files to be redriven and processed successfully. |
 
-![Lambda terminal during card C4](docs/TODO.png)
+
+![Lambda terminal during card C4](docs/C4.png)
 
 ## API
 
@@ -71,7 +74,17 @@ _(replace: one example call and a shortened response for each of the five routes
 
 _(replace: how to run them, how many there are, what they cover (one line per test or group), and one test you made fail on purpose to prove it can fail.)_
 
-![check_project.py output](docs/TODO.png)
+
+| Test | Prediction | What I did | Results | Explanation |
+|---|---|---|---|---|
+| 5.2 Validation test | Removing R3 validation should cause a test failure. | Ran `pytest -q` (14 passed), commented out the two R3 lines in `validate.py`, then reran `pytest -q`. | **Before:** 14 passed → **After:** 13 passed, 1 failed (`test_rules[change2-R3]`). | Without R3 validation, an invalid door ID (`7`) was accepted, returning `None` instead of an error. The test caught this because it expected a rejection reason starting with `R3`. |
+
+**Summary:**
+I ran `pytest -q` and initially passed all 14 tests. After intentionally disabling the R3 door validation rule, one test failed because an invalid door ID was no longer rejected. This demonstrated that the tests can detect when a validation rule is accidentally removed.
+
+**Current Check Project status:**
+![check_project.py output](docs/Session2_Check.png)
+
 
 ## Reflection
 
