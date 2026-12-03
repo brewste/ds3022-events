@@ -15,6 +15,6 @@ Add to the entry at the end of every class, and whenever you stop working. Short
 
 
 ## Session 3 · Thu 03 Dec
-- Done:
+- Done: whole project
 - Next:
 - Blocked:

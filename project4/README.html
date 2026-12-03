@@ -83,21 +83,70 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 
-<section id="todo-your-project-title" class="level1">
-<h1>TODO: your project title</h1>
-<p><strong>Author:</strong> TODO <strong>DS 3022 Data Project 4, Fall 2026</strong></p>
+<section id="project-4-event-driven-access-monitoring-with-aws" class="level1">
+<h1>Project 4: Event Driven Access Monitoring with AWS</h1>
+<p><strong>Author:</strong> Caroline Brewczak <strong>DS 3022 Data Project 4, Fall 2026</strong></p>
 <blockquote class="blockquote">
 <p>There is no interview for this project: this README is where you explain and defend your pipeline. Fill in the title, your name and every italic placeholder, then delete this note. Keep the headings: <code>kit/check_project.py</code> looks for them.</p>
 </blockquote>
 <section id="how-to-run" class="level2">
 <h2 class="anchored" data-anchor-id="how-to-run">How to run</h2>
-<p><em>(replace: the exact commands, in order, from a fresh clone of your repository. A classmate will follow them on Thu 03 Dec without asking you. Include the virtual environment, the four terminals (emulator, <code>kit/stack.py create</code>, <code>kit/local_lambda.py</code>, <code>chalice local</code>), uploading files with <code>kit/doors.py</code>, the check and the tests:)</em></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> project4</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> kit/check_project.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ol type="1">
+<li><strong>Setup and virtual environment</strong></li>
+</ol>
+<p>While in the folder DS3022-Events, activate virtual environment</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> venv .venv</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> source .venv/bin/activate</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>After this environment activation, all work will continue within the project4 folder. <strong>ALL remaining commands occur in project4</strong></p>
+<ol start="2" type="1">
+<li><strong>The four terminals</strong> The project uses four terminals to run a local AWS environment, create the required resources, process uploaded files, and serve the API. They need to be started in a certain order as below…</li>
+</ol>
+<p><strong>First</strong>, start the Moto server, which simulates AWS services locally. This allows the project to use S3, DynamoDB, and other AWS services without connecting to a real AWS account. Keep this terminal running throughout the project. Moto must start first because the other components depend on its AWS services.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> project4</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">moto_server</span> <span class="at">-p</span> 9324</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Secondly</strong>, create the AWS resources needed by the project. This uses the project’s template.yaml to create the S3 bucket and DynamoDB tables in Moto:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> project4</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> kit/stack.py create</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This will now be your main working terminal, where you will run commands to upload files, check resources, and perform chaos tests.</p>
+<p><strong>Thirdly</strong>, run your Lambda terminal (with venv activated). This simulates an AWS Lambda function that responds to new files uploaded to S3. When a file arrives, Lambda reads its contents, validates the events, and writes valid records to DynamoDB:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> .venv/bin/activate</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> project4</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> kit/local_lambda.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Lambda starts after the stack because it needs the S3 bucket and DynamoDB tables to exist. Keep this terminal running to observe processing reports, errors, and retries. If the stack is recreated, restart the Lambda runner so it can work with the recreated resources.</p>
+<p><strong>Finally</strong>, you will start a Chalice API in a fourth terminal. Open a fourth terminal, activate the virtual environment, and navigate to the Chalice application:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> .venv/bin/activate</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> project4/access-events</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">chalice</span> local <span class="at">--port</span> 8000</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Chalice is the Python framework used to define and serve the project’s API routes. It allows users to retrieve building access records, user histories, individual events, and file-processing logs from DynamoDB.</p>
+<p>The API is available at: http://127.0.0.1:8000</p>
+<ol start="3" type="1">
+<li><strong>Uploading Files:</strong> Return to the working terminal to upload files. To generate and upload badge-reader files:</li>
+</ol>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> kit/doors.py normal <span class="at">--files</span> 2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This creates two JSON files containing simulated badge-reader events and uploads them to the S3 bucket. The local Lambda runner in Terminal 3 detects the uploads, validates the events, and writes them to DynamoDB.</p>
+<p>To check the results, open: http://127.0.0.1:8000/files</p>
+<ol start="4" type="1">
+<li><strong>Check</strong></li>
+</ol>
+<p>If a check is needed to evaluate the status of the project, the following will print a To-Do list with each task’s status:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> project4</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> kit/check_project.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ol start="4" type="1">
+<li><strong>Tests:</strong> From the working terminal again, navigate to access-events and run the unit tests:</li>
+</ol>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> access-events</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-q</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>All 14 tests should pass. Return to project4 home folder afterwards with cd ..</p>
 </section>
 <section id="architecture" class="level2">
 <h2 class="anchored" data-anchor-id="architecture">Architecture</h2>
-<p><em>(replace: a diagram (an image in docs/ or a text diagram) of reader files → bucket → trigger → <code>on_file</code> → your table(s) → routes, plus the error path (retries, dead-letter queue, redrive). Use your own names.)</em></p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="docs/project4_architecture.png" class="img-fluid figure-img"></p>
+<figcaption>Architecture Diagram</figcaption>
+</figure>
+</div>
 </section>
 <section id="data-model" class="level2">
 <h2 class="anchored" data-anchor-id="data-model">Data model</h2>
@@ -143,21 +192,76 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p><strong>Example items</strong> For an event with ID B02-29-20261202193539-38c5, building B02, user asg3n, and access time 2026-12-02T19:35:39Z:</p>
-<p>P1: - “PK”: “BLDG#B02#2026-12-02” - “SK”: “2026-12-02T19:35:39Z#B02-29-20261202193539-38c5”</p>
-<p>P2: - “PK”: “USER#asg3n” - “SK”: “2026-12-02T19:35:39Z#B02-29-20261202193539-38c5”</p>
-<p>P3: - “PK”: “EVENT#B02-29-20261202193539-38c5” - “SK”: “EVENT”</p>
+<p>P1:</p>
+<ul>
+<li>“PK”: “BLDG#B02#2026-12-02”</li>
+<li>“SK”: “2026-12-02T19:35:39Z#B02-29-20261202193539-38c5”</li>
+</ul>
+<p>P2:</p>
+<ul>
+<li>“PK”: “USER#asg3n”</li>
+<li>“SK”: “2026-12-02T19:35:39Z#B02-29-20261202193539-38c5”</li>
+</ul>
+<p>P3:</p>
+<ul>
+<li>“PK”: “EVENT#B02-29-20261202193539-38c5”</li>
+<li>“SK”: “EVENT”</li>
+</ul>
 </section>
 <section id="design-decisions" class="level2">
 <h2 class="anchored" data-anchor-id="design-decisions">Design decisions</h2>
-<p>(replace) Answer each in 2-4 sentences, in your own words, with your own numbers.</p>
+<p>Answer each in 2-4 sentences, in your own words, with your own numbers.</p>
 <ol type="1">
-<li><strong>Keys.</strong> <em>(replace: why these keys answer P1, P2 and P3 without a Scan. What does a write cost (how many items per event), and why is that worth it? Why was the starting key (event_key + access_time) not enough?)</em></li>
-<li><strong>Hot partitions.</strong> <em>(replace: which partition gets the most writes at 08:30 on a Monday? What would you change if the university had 100 times more readers?)</em></li>
-<li><strong>Idempotency.</strong> <em>(replace: what makes two events “the same”? What happens, item by item, on a re-uploaded file, a reader retry and an event repeated inside one file?)</em></li>
-<li><strong>Data errors vs infrastructure errors.</strong> <em>(replace: which problems you record and return, which you let raise, and why. Give one example of each from your chaos round.)</em></li>
-<li><strong>Time.</strong> <em>(replace: why you store UTC, what happens to an event at 00:30+01:00, and how late events (card C6) end up on the right day.)</em></li>
-<li><strong>Cost and limits.</strong> <em>(replace: at 1 million events a day in files of 50 events, about how many Lambda invocations a month, and what they cost (use the AWS pricing page; cite it). How many DynamoDB writes does your design make, and what do they cost on demand? When would you stop using Lambda for this?)</em></li>
+<li><strong>Keys.</strong></li>
 </ol>
+<ul>
+<li>My DynamoDB keys allow each access pattern to use a Query or GetItem instead of scanning the entire table.
+<ul>
+<li>P1 groups events by building and UTC day</li>
+<li>P2 groups them by user and sorts by timestamp</li>
+<li>P3 retrieves an individual event using its ID.</li>
+</ul></li>
+<li>Each event requires three writes, but this makes retrieving specific records much faster. The original key using only event_id and access_time was insufficient because it did not group events by building/day or user.</li>
+</ul>
+<ol start="2" type="1">
+<li><strong>Hot partitions.</strong></li>
+</ol>
+<ul>
+<li>At 08:30 on a Monday, the busiest building’s partition would probably receive the most writes because many students and staff are entering around the same time. Since P1 groups events by building and day, a busy building could create a hot partition.</li>
+<li>If the university had 100 times more readers, I would consider splitting busy building/day partitions into smaller groups, such as by door or a hash-based shard, and combining their results when querying.</li>
+</ul>
+<ol start="3" type="1">
+<li><strong>Idempotency.</strong></li>
+</ol>
+<ul>
+<li>Two events are considered the same when they have the same event_id, which produces the same DynamoDB keys when the other key fields are unchanged.</li>
+<li>During my C1 chaos round, re-uploading the same file left the building count at 8 → 8 and /files rows at 6 → 6, showing that existing items were overwritten rather than duplicated.</li>
+<li>A reader retry or repeated event within one file should behave similarly because the same three keys are written again, while the file log also overwrites its existing row when the S3 key is unchanged.</li>
+</ul>
+<ol start="4" type="1">
+<li><strong>Data errors vs infrastructure errors.</strong></li>
+</ol>
+<ul>
+<li>Data errors, such as an invalid door ID, are rejected during validation and recorded in the file log without stopping the entire file.</li>
+<li>Infrastructure errors, such as the incorrect DynamoDB table name in C4, are allowed to raise exceptions because the system cannot successfully write the events. In C4, Lambda encountered a ResourceNotFoundException and retried three times before giving up, allowing the failed work to be recovered through the dead-letter queue.</li>
+</ul>
+<ol start="5" type="1">
+<li><strong>Time.</strong></li>
+</ol>
+<ul>
+<li>I store all timestamps in UTC so that events are consistently ordered and grouped by the correct day, regardless of the reader’s timezone.</li>
+<li>For example, 2026-11-16T00:30:00+01:00 becomes 2026-11-15T23:30:00Z, meaning it belongs to November 15 in UTC.</li>
+<li>My validation code (validation.py) converts timestamps before items_for() extracts the date, so late-arriving events in C6 should still be written to their actual event date rather than the upload date.</li>
+</ul>
+<ol start="6" type="1">
+<li><strong>Cost and limits.</strong></li>
+</ol>
+<ul>
+<li>At 1 million events per day in files of 50, Lambda would process approximately 20,000 files per day. This is 600,000 invocations per 30-day month.</li>
+<li>AWS charges $0.20 per million Lambda requests, so the request cost would be about $0.12 before the free tier.(<em>source: https://aws.amazon.com/lambda/pricing</em>)</li>
+<li>My design makes three DynamoDB writes per event, totaling 90 million writes per month, costing approximately $56.25 assuming each item is under 1 KB.</li>
+<li>I would consider moving away from Lambda if processing became consistently long-running, required sustained high throughput, or needed more control over batching and resource usage.</li>
+</ul>
 </section>
 <section id="chaos-round" class="level2">
 <h2 class="anchored" data-anchor-id="chaos-round">Chaos round</h2>
@@ -204,25 +308,74 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="api" class="level2">
 <h2 class="anchored" data-anchor-id="api">API</h2>
-<p><em>(replace: one example call and a shortened response for each of the five routes, taken from your own running API.)</em></p>
+<p>Routes are from app.py</p>
+<ol type="1">
+<li><p><strong>P1: Building Access</strong></p>
+<p>Call: http://127.0.0.1:8000/buildings/A01/access?date=2026-12-03</p>
+<p>Response (<em>showing one event instead of all</em>):</p>
+<p>{“building_code”:“A01”,“date”:“2026-12-03”,“count”:8,“events”:[{“event_id”:“A01-34-20261203122134-9ea4”,“building_code”:“A01”,“building_door_id”:“34”,“user_identity”:“qrz0l”,“access_time”:“2026-12-03T12:21:34Z”,“result”:“granted”}]}</p></li>
+<li><p><strong>After-hours access:</strong></p>
+<p>Call:http://127.0.0.1:8000/buildings/A01/after-hours?date=2026-12-03</p>
+<p>Response (no after hours access events): {“building_code”:“A01”,“date”:“2026-12-03”,“count”:0,“events”:[]}</p></li>
+<li><p><strong>P2: User access</strong></p>
+<p>Call: http://127.0.0.1:8000/users/hi7zwp/access?limit=5</p>
+<p>Response (shortened): {“user_identity”:“hi7zwp”,“count”:3,“events”:[{“event_id”:“A01-34-20261203130835-6ece”,“building_code”:“A01”,“building_door_id”:“34”,“user_identity”:“hi7zwp”,“access_time”:“2026-12-03T13:08:35Z”,“result”:“granted”}]}</p></li>
+<li><p><strong>P3: Event Lookup</strong></p>
+<p>Call: http://127.0.0.1:8000/events/A01-34-20261203125748-4623</p>
+<p>Response: {“event_id”:“A01-34-20261203125748-4623”,“building_code”:“A01”,“building_door_id”:“34”,“user_identity”:“nr8b”,“access_time”:“2026-12-03T12:57:48Z”,“result”:“granted”}</p></li>
+<li><p><strong>File log</strong></p>
+<p>Call: http://127.0.0.1:8000/files</p>
+<p>Reponse (shortened): [{“file_key”:“check/A01-23/f2.json”,“processed_at”:“2026-12-03T14:09:03+00:00”,“status”:“ok”,“valid”:8,“rejected”:0,“reasons”:[]},{“file_key”:“check/J10-11/f1.json”,“processed_at”:“2026-12-03T14:09:03+00:00”,“status”:“ok”,“valid”:11,“rejected”:0,“reasons”:[]}]</p></li>
+</ol>
 </section>
 <section id="tests" class="level2">
 <h2 class="anchored" data-anchor-id="tests">Tests</h2>
-<p><em>(replace: how to run them, how many there are, what they cover (one line per test or group), and one test you made fail on purpose to prove it can fail.)</em></p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="docs/TODO.png" class="img-fluid figure-img"></p>
-<figcaption>check_project.py output</figcaption>
-</figure>
-</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Test</th>
+<th>Prediction</th>
+<th>What I did</th>
+<th>Results</th>
+<th>Explanation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5.2 Validation test</td>
+<td>Removing R3 validation should cause a test failure.</td>
+<td>Ran <code>pytest -q</code> (14 passed), commented out the two R3 lines in <code>validate.py</code>, then reran <code>pytest -q</code>.</td>
+<td><strong>Before:</strong> 14 passed → <strong>After:</strong> 13 passed, 1 failed (<code>test_rules[change2-R3]</code>).</td>
+<td>Without R3 validation, an invalid door ID (<code>7</code>) was accepted, returning <code>None</code> instead of an error. The test caught this because it expected a rejection reason starting with <code>R3</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Summary:</strong> I ran <code>pytest -q</code> and initially passed all 14 tests. After intentionally disabling the R3 door validation rule, one test failed because an invalid door ID was no longer rejected. This demonstrated that the tests can detect when a validation rule is accidentally removed.</p>
+<p><strong>Current Check Project status:</strong> <img src="docs/Session2_Check.png" class="img-fluid" alt="check_project.py output"></p>
 </section>
 <section id="reflection" class="level2">
 <h2 class="anchored" data-anchor-id="reflection">Reflection</h2>
-<p><em>(replace: about 150 words, first person. What did you learn about event-driven and serverless systems that you did not know before Thu 19 Nov? Compare this pipeline with Project 2 or Project 3: when would you choose each style?)</em></p>
+<p>Before this project, I did not fully understand the roles of Lambda and DynamoDB in an event-driven system, nor how they worked together in a serverless sytem. I learned that Lambda runs code automatically in response to events, such as a file being uploaded to S3, while DynamoDB stores the processed data for later retrieval.</p>
+<p>One of the most interesting concepts to me was the dead-letter queue, which prevents failed processing attempts from being lost. During the chaos round, by intentionally breaking the DynamoDB configuration and observing Lambda retrying before sending the failed files to the queue, I saw how serverless systems recover from failures.</p>
+<p>Project 4 uses an event-driven pipeline where uploading a file to S3 automatically triggers Lambda to process it. I would choose this approach when data arrives occasionally and needs to be processed immediately.</p>
+<ul>
+<li>In contrast, Project 3 uses a continuous streaming pipeline, which is better for handling large amounts of live data.</li>
+<li>Also, Project 2 is good for when messages arrive at unpredictable times and need to be collected before processing together.</li>
+</ul>
+<p>Project 4 is more efficient when processing only needs to happen after specific events.</p>
 </section>
 <section id="acknowledgements" class="level2">
 <h2 class="anchored" data-anchor-id="acknowledgements">Acknowledgements</h2>
-<p><em>(replace: everyone who helped you and how (classmates, instructor, online sources), code you reused (for example from s3_lambda/ in this repository), and any AI assistance: what for, and how you checked the result. Write “None” if there is nothing to declare.)</em></p>
+<p>Class material/online sources: - Slides and worksheets from class were used to guide my project - Online sources about AWS and its pricing were referenced.</p>
+<p>Reused code: - Code from the original zip file DS3022-events was used as a base for some of the code in this project (such as s3_lambda/app.py, local_lambda.py)</p>
+<p>AI: - I used AI occasionally to clarify concepts such as DynamoDB keys, Lambda functions, and dead-letter queues, as well as to help troubleshoot errors. - I checked its suggestions against my code, assignment instructions, and actual terminal outputs. - I also ran tests and chaos rounds to verify that the pipeline worked as expected rather than relying only on AI explanations.</p>
 </section>
 </section>
 
